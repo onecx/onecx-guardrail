@@ -1,14 +1,19 @@
 import * as ts from 'typescript';
+import { fanOut } from './fanout';
 import { collectFunctions, FoundFunction, functionName } from './functions';
 import { isTestFile } from './files';
 import { LintedFunction, LintResult, lintSource } from './lint';
 import { FunctionMetrics, measureFunction } from './metrics';
+import { ModuleReader, NO_MODULES } from './modules';
+import { typeOnlyCandidates } from './typeonly';
 import { GuardrailConfig, Metric, RuleCode } from './types';
 
 export interface AnalyzeInput {
   file: string;
   text: string;
   config: GuardrailConfig;
+  /** Reads sibling modules so that re-export-only modules can be looked through; none by default. */
+  readModule?: ModuleReader;
 }
 
 interface FunctionContext {
@@ -18,37 +23,15 @@ interface FunctionContext {
   isTest: boolean;
 }
 
-function isTypeOnlyImport(node: ts.ImportDeclaration): boolean {
-  const clause = node.importClause;
-  if (!clause) return false;
-  if (clause.isTypeOnly) return true;
-  const named = clause.namedBindings;
-  if (clause.name || !named || !ts.isNamedImports(named)) return false;
-  return named.elements.length > 0 && named.elements.every((element) => element.isTypeOnly);
-}
-
-function importSpecifier(statement: ts.Statement): string | undefined {
-  if (ts.isImportDeclaration(statement) && !isTypeOnlyImport(statement)) {
-    return ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : undefined;
-  }
-  if (ts.isImportEqualsDeclaration(statement) && !statement.isTypeOnly) {
-    const ref = statement.moduleReference;
-    return ts.isExternalModuleReference(ref) && ts.isStringLiteral(ref.expression) ? ref.expression.text : undefined;
-  }
-  return undefined;
-}
-
-export function fanOut(sf: ts.SourceFile): number {
-  const specifiers = new Set<string>();
-  for (const statement of sf.statements) {
-    const specifier = importSpecifier(statement);
-    if (specifier !== undefined) specifiers.add(specifier);
-  }
-  return specifiers.size;
-}
-
 function metric(rule: RuleCode, target: { file: string; symbol: string }, measure: { value: number; limit: number }): Metric {
   return { rule, file: target.file, symbol: target.symbol, value: measure.value, limit: measure.limit };
+}
+
+function fanOutMetric(sf: ts.SourceFile, input: { file: string; limit: number; read: ModuleReader }): Metric {
+  const result = metric('FAN_OUT_TOO_HIGH', { file: input.file, symbol: '-' }, { value: fanOut(sf, input.read), limit: input.limit });
+  const typeOnly = typeOnlyCandidates(sf);
+  if (typeOnly.length === 0) return result;
+  return { ...result, hint: `Used only as types; change to \`import type\` so they are not counted: ${typeOnly.map((s) => `'${s}'`).join(', ')}` };
 }
 
 function valuesOf(found: FoundFunction, ctx: FunctionContext): Array<[RuleCode, number, number]> {
@@ -79,7 +62,7 @@ export function analyzeSource(input: AnalyzeInput): Metric[] {
   const target = { file: input.file, symbol: '-' };
   const result = [
     metric('FILE_TOO_LONG', target, { value: linted.fileLines, limit: t.maxFileLines }),
-    metric('FAN_OUT_TOO_HIGH', target, { value: fanOut(sf), limit: t.maxFanOut }),
+    fanOutMetric(sf, { file: input.file, limit: t.maxFanOut, read: input.readModule ?? NO_MODULES }),
   ];
   const isTest = isTestFile(input.file, input.config);
   const ctx: FunctionContext = { file: input.file, linted, config: input.config, isTest };

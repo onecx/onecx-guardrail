@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { analyzeSource } from '../src/analyze';
+import { loadDefaults } from '../src/config';
+import { Metric } from '../src/types';
 import { analyze, branchyFunction, configWith, longFunction, valueOf } from './helpers';
 
 test('function length counts code lines only and uses the test limit in spec files', () => {
@@ -91,6 +94,53 @@ import g from './g';
 import './side-effect';
 import { h2 } from './d';`;
   assert.equal(valueOf(analyze(text), 'FAN_OUT_TOO_HIGH', '-'), 4);
+});
+
+function fanOutWith(text: string, modules: Record<string, string>): Metric | undefined {
+  const readModule = (file: string): string | undefined => modules[file];
+  return analyzeSource({ file: 'src/a.ts', text, config: loadDefaults(), readModule }).find((m) => m.rule === 'FAN_OUT_TOO_HIGH');
+}
+
+test('given a re-export-only barrel, when names are imported through it, then the defining modules are counted', () => {
+  const modules = {
+    'src/utils/index.ts': `export { log } from './log';\nexport * from './math';\nexport type { Icon } from './icon';\n`,
+    'src/utils/log.ts': 'export function log() {}',
+    'src/utils/math.ts': 'export const add = 1;',
+  };
+  const direct = `import { log } from './utils/log';\nimport { add } from './utils/math';\nimport type { Icon } from './utils/icon';`;
+  assert.equal(fanOutWith(direct, modules)?.value, 2);
+  assert.equal(fanOutWith(`import { log, add, Icon } from './utils';`, modules)?.value, 2);
+  assert.equal(fanOutWith(`import { log } from './utils';\nimport { log as l } from './utils/log';`, modules)?.value, 1);
+  assert.equal(fanOutWith(`import * as all from './utils';`, modules)?.value, 2);
+});
+
+test('given a barrel built from imports and a local export list, when names are imported through it, then the defining modules are counted', () => {
+  const modules = {
+    'src/u.ts': `import { log } from './log';\nimport { add as plus } from './math';\nimport type { Icon } from './icon';\nexport { log, plus, Icon };\n`,
+    'src/log.ts': 'export function log() {}',
+    'src/math.ts': 'export const add = 1;',
+  };
+  assert.equal(fanOutWith(`import { log, plus, Icon } from './u';`, modules)?.value, 2);
+  assert.equal(fanOutWith(`import {} from './u';`, modules)?.value, 2);
+});
+
+test('given a module with own code, when it re-exports too, then it counts as one module', () => {
+  const modules = { 'src/facade.ts': `export { log } from './log';\nexport const own = 1;\n`, 'src/log.ts': 'export function log() {}' };
+  assert.equal(fanOutWith(`import { log } from './facade';`, modules)?.value, 1);
+});
+
+test('given imports used only as types, when fan-out is measured, then they are hinted as import type candidates', () => {
+  const text = `import { Icon } from './icon';
+import { Model } from './model';
+import { Base, Shape } from './base';
+import { Token } from './token';
+import { Inject } from './di';
+export class A extends Base implements Shape { icon?: Icon; build(): Model[] { return []; } }
+@Inject() export class B { constructor(token: Token) {} }`;
+  assert.equal(fanOutWith(text, {})?.hint, "Used only as types; change to `import type` so they are not counted: './icon', './model'");
+  assert.equal(fanOutWith(`import { a } from './a';\nconsole.log(a);`, {})?.hint, undefined);
+  assert.equal(fanOutWith(`import { make } from './make';\nexport const f = make<string>;`, {})?.hint, undefined);
+  assert.equal(fanOutWith(`import Def, { B } from './d';\nexport let x: Def | B;`, {})?.hint, undefined);
 });
 
 test('thresholds can be overridden by config', () => {

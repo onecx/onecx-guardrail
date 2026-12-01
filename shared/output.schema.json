@@ -23,7 +23,8 @@
           "limit": { "type": ["number", "null"] },
           "principle": { "type": "string" },
           "why": { "type": "string" },
-          "fix": { "type": "string" }
+          "fix": { "type": "string" },
+          "hint": { "type": "string" }
         }
       }
     }

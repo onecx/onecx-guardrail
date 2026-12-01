@@ -28,6 +28,7 @@ export function ratchetMetrics(after: Metric[], before: Map<string, number> | nu
       before: previous,
       after: metric.value,
       limit: metric.limit,
+      ...(metric.hint ? { hint: metric.hint } : {}),
     });
   }
   return violations;
