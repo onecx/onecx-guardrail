@@ -18,7 +18,7 @@ NESTING_TOO_DEEP|Guard Clauses|Deep nesting hides the happy path.|Invert conditi
 SWITCH_TOO_MANY_CASES|Open/Closed / Strategy|Large switches grow with every new variant and duplicate across the code.|Use a strategy map (`Record<Key, Handler>` / `Map`) or polymorphism.
 TOO_MANY_PARAMETERS|Clean Function Signatures|Long parameter lists are easy to misorder and signal missing abstractions.|Introduce a typed options/parameter object grouping related values.
 BOOLEAN_FLAG_PARAMETER|No Flag Arguments|A boolean parameter means the function does two things.|Split into two intention-revealing functions and let the caller choose.
-FAN_OUT_TOO_HIGH|Low Coupling|Many collaborators make a unit fragile and hard to test.|Split the unit, introduce a facade, or depend on a narrower interface.
+FAN_OUT_TOO_HIGH|Low Coupling|Many collaborators make a unit fragile and hard to test.|Split the unit or depend on a narrower interface. Modules that only re-export other modules do not reduce fan-out.
 CIRCULAR_DEPENDENCY|Acyclic Dependencies Principle|Cycles prevent independent change, build and test.|Extract the shared part into a third module/package or invert one dependency via an interface.
 GOD_CLASS|Single Responsibility|A class that knows and does too much attracts every change.|Split along responsibilities; move behaviour to the data it uses.
 FORBIDDEN_SUPPRESSION|Fix, don't hide|Suppressions defeat the guardrail and let debt grow silently.|Remove the suppression comment and fix the underlying design problem.

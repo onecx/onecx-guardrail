@@ -25,6 +25,7 @@ function formatOne(violation: Violation, number: number): string {
     `   - Clean Code Principle: ${info.principle}`,
     `   - Why: ${info.why}`,
     `   - Fix: ${info.fix}`,
+    ...(violation.hint ? [`   - Hint: ${violation.hint}`] : []),
   ].join('\n');
 }
 

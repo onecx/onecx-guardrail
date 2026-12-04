@@ -4,6 +4,7 @@ import { analyzeSource } from './analyze';
 import { BeforeSource } from './before';
 import { cloneTarget, findClones } from './clones';
 import { cycleKey, cycleTarget, findCycles } from './cycles';
+import { directoryReader } from './modules';
 import { ratchetMetrics } from './ratchet';
 import { collectAddedLines, scanLines, wholeFileLines } from './suppressions';
 import { GuardrailConfig, Metric, Violation } from './types';
@@ -20,7 +21,7 @@ export interface CheckContext {
 
 export function analyzeFile(ctx: Pick<CheckContext, 'root' | 'config'>, file: string): Metric[] {
   const text = fs.readFileSync(path.join(ctx.root, file), 'utf8');
-  return analyzeSource({ file, text, config: ctx.config });
+  return analyzeSource({ file, text, config: ctx.config, readModule: directoryReader(ctx.root) });
 }
 
 export function metricViolations(ctx: CheckContext): Violation[] {

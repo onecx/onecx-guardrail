@@ -94,3 +94,35 @@ test('new duplicated blocks are reported once, existing ones are tolerated', () 
   git(repo, 'add', '-A');
   assert.equal(runCli(repo, ['--staged']).status, 0);
 });
+
+function legacyService(imports: string): string {
+  const runtime = Array.from({ length: 15 }, (_, i) => `import { v${i} } from './dep${i}';`).join('\n');
+  const uses = Array.from({ length: 15 }, (_, i) => `v${i}`).join(', ');
+  return `${runtime}\n${imports}\nexport const all = [${uses}, log];\nexport let icon: Icon | undefined;\n`;
+}
+
+test('given a legacy file over the fan-out limit, when a new import is offset by a barrel, then the growth still fails', () => {
+  const repo = createRepo();
+  write(repo, 'src/log.ts', 'export function log() {}\n');
+  write(repo, 'src/icon.ts', 'export const iconOf = (name: string): string => name;\n');
+  write(repo, 'src/service.ts', legacyService(`import { log } from './log';\nimport { iconOf } from './icon';\ntype Icon = string;\nexport const i = iconOf;`));
+  commitAll(repo);
+  write(repo, 'src/utils.ts', `export { iconOf } from './icon';\nexport { log } from './log';\n`);
+  write(repo, 'src/service.ts', legacyService(`import { log, iconOf } from './utils';\nimport { extra } from './extra';\ntype Icon = string;\nexport const i = [iconOf, extra];`));
+  git(repo, 'add', '-A');
+  const run = runCli(repo, ['--staged']);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /Target: src\/service\.ts\n {3}- Metric: 17 -> 18 \(allowed: <= 15\)/);
+});
+
+test('given a legacy file over the fan-out limit, when the failure is reported, then type-only imports are hinted', () => {
+  const repo = createRepo();
+  write(repo, 'src/service.ts', legacyService(`import { log } from './log';\nimport { Icon } from './icon';`));
+  commitAll(repo);
+  write(repo, 'src/service.ts', legacyService(`import { log } from './log';\nimport { Icon } from './icon';\nimport { extra } from './extra';\nexport const more = extra;`));
+  git(repo, 'add', '-A');
+  assert.match(runCli(repo, ['--staged']).stderr, /- Hint: Used only as types; change to `import type` so they are not counted: '\.\/icon'/);
+  write(repo, 'src/service.ts', legacyService(`import { log } from './log';\nimport type { Icon } from './icon';\nimport { extra } from './extra';\nexport const more = extra;`));
+  git(repo, 'add', '-A');
+  assert.equal(runCli(repo, ['--staged']).status, 0);
+});
