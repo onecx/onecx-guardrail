@@ -50,7 +50,7 @@ export const RULES: Record<RuleCode, RuleInfo> = {
   FAN_OUT_TOO_HIGH: {
     principle: 'Low Coupling',
     why: 'Many collaborators make a unit fragile and hard to test.',
-    fix: 'Split the unit, introduce a facade, or depend on a narrower interface.',
+    fix: 'Split the unit or depend on a narrower interface. Modules that only re-export other modules do not reduce fan-out.',
   },
   CIRCULAR_DEPENDENCY: {
     principle: 'Acyclic Dependencies Principle',

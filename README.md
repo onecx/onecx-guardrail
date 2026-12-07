@@ -36,7 +36,7 @@ Exit codes: `0` pass, `1` violations, `2` usage/internal error.
 - Added suppression comments (`NOPMD`, `@SuppressWarnings`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `jscpd:ignore`) always fail as `FORBIDDEN_SUPPRESSION`.
 
 ```sh
-guardrail --init-baseline   # once, commit .guardrail-baseline.json
+guardrail --init-baseline   # once, commit .guardrail-baseline.json (again after upgrades that change counting)
 guardrail --staged          # in the hook
 ```
 
@@ -82,7 +82,7 @@ Each runtime only looks at its own language files (`.java`, or JS/TS), so a Java
 | `SWITCH_TOO_MANY_CASES` | 5 | Strategy map / polymorphism |
 | `TOO_MANY_PARAMETERS` | 3 (Java constructors 6) | Parameter object |
 | `BOOLEAN_FLAG_PARAMETER` | 0 (setters, overrides exempt) | No flag arguments |
-| `FAN_OUT_TOO_HIGH` | 15 | Low coupling |
+| `FAN_OUT_TOO_HIGH` | 15 (TS: runtime imports, barrels looked through) | Low coupling |
 | `CIRCULAR_DEPENDENCY` | no new cycles | Acyclic dependencies (madge / package SCC) |
 | `DUPLICATE_CODE` (TS) | 15 lines / 120 tokens | DRY (jscpd) |
 | `GOD_CLASS` (Java) | none | Single responsibility (PMD) |

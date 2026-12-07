@@ -31,7 +31,7 @@ Metric key = `<rule>|<relative file>|<symbol>` (symbol = function/method name wi
    - key present before: a violation is reported iff `after > limit` **and** `after > before`.
    So legacy debt (already over the limit) passes when unchanged or improved, fails when it grows (`delta > 0`), and anything that crosses the limit fails. Growth that stays within the limit is not a violation.
 3. **Baseline mode** (`--baseline` given or default file exists, not `--strict`): `before` comes from the baseline instead of `HEAD`; keys missing in the baseline are new. Files not in the baseline are new files.
-4. **Package/module cycles**: set of strongly connected components (size > 1, or self-loop) of the import graph. The graph is built from non-test files only (see `testFilePatterns`): a test file neither adds an edge nor a vertex. A cycle is new if its sorted member set is not present in `HEAD`/baseline. Only new cycles fail.
+4. **Package/module cycles**: set of strongly connected components (size > 1, or self-loop) of the import graph. A cycle is new if its sorted member set is not present in `HEAD`/baseline. Only new cycles fail.
 5. **Duplicates (TS only)**: a jscpd clone fails if at least one of its two sides is in an inspected file and it was not already in `HEAD`/baseline (key: both fragment locations normalised by file + content hash of the fragment).
 6. **Suppressions**: only added lines (`+` lines in `git diff --cached -U0`; in non-staged mode: `git diff HEAD -U0`) are scanned. Every match of a `suppressionPatterns` entry is `FORBIDDEN_SUPPRESSION`. Not subject to ratchet or baseline. `--strict` additionally scans whole files.
 
@@ -48,6 +48,8 @@ Metric key = `<rule>|<relative file>|<symbol>` (symbol = function/method name wi
 }
 ```
 
+After upgrading to a version that changes how a metric is counted (e.g. TS fan-out looking through barrels), re-run `--init-baseline`; otherwise unchanged files can report growth against values counted the old way.
+
 Keys sorted, 2-space indent, trailing newline (deterministic, diff-friendly). `files` = every analysed file (so "new file" is decidable). Both runtimes may write only their own `runtime`; a repo with both languages uses two baseline files.
 
 ## Rules
@@ -62,7 +64,7 @@ Keys sorted, 2-space indent, trailing newline (deterministic, diff-friendly). `f
 | `SWITCH_TOO_MANY_CASES` | 5 | Open/Closed / Strategy | Large switches grow with every new variant and duplicate across the code. | Use a strategy map (`Record<Key, Handler>` / `Map`) or polymorphism. |
 | `TOO_MANY_PARAMETERS` | 3 (constructors Java: 6) | Clean Function Signatures | Long parameter lists are easy to misorder and signal missing abstractions. | Introduce a typed options/parameter object grouping related values. |
 | `BOOLEAN_FLAG_PARAMETER` | 0 (setters and overrides exempt) | No Flag Arguments | A boolean parameter means the function does two things. | Split into two intention-revealing functions and let the caller choose. |
-| `FAN_OUT_TOO_HIGH` | 15 imports (TS: non-type imports; Java: ClassFanOutComplexity) | Low Coupling | Many collaborators make a unit fragile and hard to test. | Split the unit, introduce a facade, or depend on a narrower interface. |
+| `FAN_OUT_TOO_HIGH` | 15 imports (TS: modules imported at runtime, see counting definitions; Java: ClassFanOutComplexity) | Low Coupling | Many collaborators make a unit fragile and hard to test. | Split the unit or depend on a narrower interface. Modules that only re-export other modules do not reduce fan-out. |
 | `CIRCULAR_DEPENDENCY` | none new | Acyclic Dependencies Principle | Cycles prevent independent change, build and test. | Extract the shared part into a third module/package or invert one dependency via an interface. |
 | `DUPLICATE_CODE` (TS) | 15 lines / 120 tokens | DRY | Copies diverge and bugs must be fixed multiple times. | Extract the shared logic into one function/module used by both places. |
 | `GOD_CLASS` (Java) | none | Single Responsibility | A class that knows and does too much attracts every change. | Split along responsibilities; move behaviour to the data it uses. |
@@ -78,6 +80,7 @@ Metrics for `before`/`after`/`limit`: the numeric value; `before` is `null` when
 - Nesting: maximum depth of nested `if/for/while/do/switch/try/catch` inside the function body (body = depth 0).
 - Switch cases: number of non-default `case` labels.
 - Parameters: formal parameters (TS: excluding `this`); boolean = type annotation `boolean` (or literal `true|false`, or default value `true|false`); Java: `boolean`/`Boolean`.
+- Fan-out (TS): number of distinct modules imported at runtime. `import type` and imports whose named bindings are all `type` do not count. A local module made only of imports and exports (`export ... from '...'`, or `import` + `export { ... }`; a pass-through barrel) is not counted itself: each imported name is followed to the module that defines it (type-only re-exports count as nothing), recursively. A module with any own statement counts as one module; names re-exported from packages through a barrel count the barrel. Namespace and side-effect imports of a barrel count every module it re-exports at runtime. Relative specifiers that resolve to the same file count once.
 - Setter exemption: name starts with `set` followed by an uppercase letter, exactly 1 parameter. Java also exempts methods annotated `@Override`.
 
 ## Agent output (`--format agent`)
@@ -93,12 +96,14 @@ Fix the design and re-run the guardrail.
    - Clean Code Principle: <principle>
    - Why: <why>
    - Fix: <fix>
+   - Hint: <hint>            (only when the violation carries a hint)
 
 2. VIOLATION: ...
 
 Re-run: <the exact command that was run>
 ```
 
+- `hint` is optional, file-specific advice. TypeScript adds it to `FAN_OUT_TOO_HIGH` and lists imports whose bindings are only used as types (and could become `import type`; a default import combined with named imports is not listed, because `import type` allows only one of them); types used in decorated members or constructors of decorated classes are not listed, because decorator metadata needs them at runtime.
 - Violations numbered from 1, sorted by (rule, target). `<before>` prints `new` when null. `allowed: <= 0` for zero-tolerance rules.
 - Target format: `path/File.ext :: Owner.method` for symbols, `path/File.ext` for files, `a -> b -> a` for cycles (sorted members), `path/a.ts:10-30 <-> path/b.ts:5-25` for clones, `path/File.ext:<line>` for suppressions.
 - Printed to stderr. On success: single line `[ONECX-GUARDRAIL PASSED] <n> file(s) checked.` to stdout.
@@ -107,7 +112,7 @@ Re-run: <the exact command that was run>
 ## Known runtime differences
 
 - **Size metric (Java):** function and class size are PMD NCSS statements (lone braces and blank/comment lines are not counted), so Java values read lower than the TypeScript non-blank, non-comment line count.
-- **Fan-out (Java):** PMD `ClassFanOutComplexity` also counts inferred types, so a class with 15 imports can score higher. TypeScript counts non-type import declarations.
-- **Cycles:** TypeScript treats `import { T }` of a type as a runtime edge unless written `import type`. Both runtimes ignore test files for cycles.
+- **Fan-out (Java):** PMD `ClassFanOutComplexity` also counts inferred types, so a class with 15 imports can score higher. TypeScript counts modules imported at runtime and looks through pass-through barrels; only TypeScript emits fan-out hints.
+- **Cycles:** TypeScript treats `import { T }` of a type as a runtime edge unless written `import type`. Java ignores test sources for package cycles.
 - **Renames (TypeScript):** renamed files carry their history (`git diff -M`) so legacy debt is not re-reported as new.
 - **Unparseable files** are skipped with a stderr notice rather than failing the run.

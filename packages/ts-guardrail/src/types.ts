@@ -43,6 +43,8 @@ export interface Metric {
   symbol: string;
   value: number;
   limit: number;
+  /** Rule- and file-specific advice in addition to the generic fix. */
+  hint?: string;
 }
 
 export interface Violation {
@@ -51,6 +53,7 @@ export interface Violation {
   before: number | null;
   after: number | null;
   limit: number | null;
+  hint?: string;
 }
 
 export interface RunOptions {

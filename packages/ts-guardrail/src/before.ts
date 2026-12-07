@@ -7,6 +7,7 @@ import { findClones } from './clones';
 import { findCycles, cycleKey } from './cycles';
 import { isInspectable } from './files';
 import { extractHead } from './git';
+import { directoryReader } from './modules';
 import { metricMap } from './ratchet';
 import { GuardrailConfig } from './types';
 
@@ -76,10 +77,10 @@ export class HeadBefore implements BeforeSource {
   }
 
   metricsFor(file: string): Map<string, number> | null {
-    const full = path.join(this.directory(), file);
-    if (!fs.existsSync(full)) return null;
-    const text = fs.readFileSync(full, 'utf8');
-    return metricMap(analyzeSource({ file, text, config: this.ctx.config }));
+    const read = directoryReader(this.directory());
+    const text = read(file);
+    if (text === undefined) return null;
+    return metricMap(analyzeSource({ file, text, config: this.ctx.config, readModule: read }));
   }
 
   async cycleKeys(): Promise<Set<string>> {
