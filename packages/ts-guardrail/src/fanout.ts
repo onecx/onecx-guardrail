@@ -160,10 +160,10 @@ function targets(request: Request, scope: Scope): string[] {
  * Number of distinct modules a file depends on at runtime. Type-only imports do not count, and
  * local modules that only re-export (barrels) are looked through, so they cannot hide coupling.
  */
-export function fanOut(sf: ts.SourceFile, read: ModuleReader): number {
+export function fanOut(sf: ts.SourceFile, read: ModuleReader, file = sf.fileName): number {
   const modules = new Set<string>();
   for (const statement of sf.statements) {
-    const request = requestOf(statement, sf.fileName);
+    const request = requestOf(statement, file);
     if (request) for (const target of targets(request, { read, seen: new Set() })) modules.add(target);
   }
   return modules.size;

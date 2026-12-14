@@ -65,7 +65,7 @@ function isBooleanLiteralType(type: ts.TypeNode): boolean {
   return type.literal.kind === SyntaxKind.TrueKeyword || type.literal.kind === SyntaxKind.FalseKeyword;
 }
 
-function isBooleanParameter(param: ts.ParameterDeclaration): boolean {
+export function isBooleanParameter(param: ts.ParameterDeclaration): boolean {
   const type = param.type;
   if (type && (type.kind === SyntaxKind.BooleanKeyword || isBooleanLiteralType(type))) return true;
   const init = param.initializer;

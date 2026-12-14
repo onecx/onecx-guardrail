@@ -5,7 +5,8 @@ import { analyzeSource } from './analyze';
 import { Baseline, baselineMetricsFor } from './baseline';
 import { findClones } from './clones';
 import { findCycles, cycleKey } from './cycles';
-import { isInspectable } from './files';
+import { CallbackContracts } from './contracts';
+import { isInspectable, isLanguageFile } from './files';
 import { extractHead } from './git';
 import { directoryReader } from './modules';
 import { metricMap } from './ratchet';
@@ -57,6 +58,7 @@ export interface HeadContext {
 /** HEAD extracted into an isolated os.tmpdir() directory, removed by close(). */
 export class HeadBefore implements BeforeSource {
   private dir: string | undefined;
+  private contracts: CallbackContracts | undefined;
 
   constructor(private readonly ctx: HeadContext) {}
 
@@ -80,7 +82,12 @@ export class HeadBefore implements BeforeSource {
     const read = directoryReader(this.directory());
     const text = read(file);
     if (text === undefined) return null;
-    return metricMap(analyzeSource({ file, text, config: this.ctx.config, readModule: read }));
+    if (!this.contracts) {
+      const files = fs.readdirSync(this.directory(), { recursive: true, encoding: 'utf8' })
+        .map((entry) => entry.split(path.sep).join('/')).filter(isLanguageFile);
+      this.contracts = new CallbackContracts(this.directory(), files, this.ctx.root);
+    }
+    return metricMap(analyzeSource({ file, text, config: this.ctx.config, readModule: read, contracts: this.contracts }));
   }
 
   async cycleKeys(): Promise<Set<string>> {
