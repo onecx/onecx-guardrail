@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { analyzeSource } from './analyze';
 import { BeforeSource } from './before';
 import { cloneTarget, findClones } from './clones';
+import { CallbackContracts } from './contracts';
 import { cycleKey, cycleTarget, findCycles } from './cycles';
 import { directoryReader } from './modules';
 import { ratchetMetrics } from './ratchet';
@@ -17,11 +18,12 @@ export interface CheckContext {
   inspected: string[];
   all: string[];
   before: BeforeSource;
+  contracts: CallbackContracts;
 }
 
-export function analyzeFile(ctx: Pick<CheckContext, 'root' | 'config'>, file: string): Metric[] {
+export function analyzeFile(ctx: Pick<CheckContext, 'root' | 'config' | 'contracts'>, file: string): Metric[] {
   const text = fs.readFileSync(path.join(ctx.root, file), 'utf8');
-  return analyzeSource({ file, text, config: ctx.config, readModule: directoryReader(ctx.root) });
+  return analyzeSource({ file, text, config: ctx.config, readModule: directoryReader(ctx.root), contracts: ctx.contracts });
 }
 
 export function metricViolations(ctx: CheckContext): Violation[] {

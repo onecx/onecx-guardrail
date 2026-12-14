@@ -82,6 +82,7 @@ Each runtime only looks at its own language files (`.java`, or JS/TS), so a Java
 | `SWITCH_TOO_MANY_CASES` | 5 | Strategy map / polymorphism |
 | `TOO_MANY_PARAMETERS` | 3 (Java constructors 6) | Parameter object |
 | `BOOLEAN_FLAG_PARAMETER` | 0 (setters, overrides exempt) | No flag arguments |
+| `CALLBACK_CONTRACT_UNRESOLVED` (TS) | 0 | Explicit contracts |
 | `FAN_OUT_TOO_HIGH` | 15 (TS: runtime imports, barrels looked through) | Low coupling |
 | `CIRCULAR_DEPENDENCY` | no new cycles | Acyclic dependencies (madge / package SCC) |
 | `DUPLICATE_CODE` (TS) | 15 lines / 120 tokens | DRY (jscpd) |
@@ -89,6 +90,8 @@ Each runtime only looks at its own language files (`.java`, or JS/TS), so a Java
 | `FORBIDDEN_SUPPRESSION` | none | Fix, do not hide |
 
 Why/Fix texts per rule are in the SPEC and printed with every violation.
+
+For TypeScript callbacks passed to external APIs, required contract parameters are excluded from parameter-count and boolean-flag checks. Local callbacks and functions also called directly remain checked; length and complexity checks always apply. TypeScript resolves contracts using the nearest `tsconfig.json` and installed declarations. If a contract cannot be resolved and signature checks would otherwise fail, `CALLBACK_CONTRACT_UNRESOLVED` is reported alongside those checks.
 
 ## Agent instructions snippet
 

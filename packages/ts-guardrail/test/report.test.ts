@@ -61,6 +61,10 @@ test('--format json validates against shared/output.schema.json and keeps stderr
   const clean = JSON.parse(formatJson([], '1.2.3')) as Output;
   assert.ok(validate(clean as unknown));
   assert.equal(clean.passed, true);
+  const unresolved = JSON.parse(formatJson([{
+    rule: 'CALLBACK_CONTRACT_UNRESOLVED', target: 'src/a.ts :: callback', before: null, after: 1, limit: 0,
+  }], '1.2.3')) as Output;
+  assert.ok(validate(unresolved as unknown), JSON.stringify(validate.errors));
 });
 
 test('the embedded default config equals shared/default-config.json', () => {

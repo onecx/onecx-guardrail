@@ -47,6 +47,11 @@ export const RULES: Record<RuleCode, RuleInfo> = {
     why: 'A boolean parameter means the function does two things.',
     fix: 'Split into two intention-revealing functions and let the caller choose.',
   },
+  CALLBACK_CONTRACT_UNRESOLVED: {
+    principle: 'Explicit Contracts',
+    why: 'The callback signature could not be resolved, so its parameter contract cannot be verified.',
+    fix: 'Install or correct the API declarations and TypeScript configuration, then re-run the guardrail.',
+  },
   FAN_OUT_TOO_HIGH: {
     principle: 'Low Coupling',
     why: 'Many collaborators make a unit fragile and hard to test.',

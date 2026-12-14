@@ -13,7 +13,8 @@ import {
 import { findClones } from './clones';
 import { cycleKey, findCycles } from './cycles';
 import { loadConfig } from './config';
-import { isInspectable } from './files';
+import { CallbackContracts } from './contracts';
+import { isInspectable, isLanguageFile } from './files';
 import { hasHead, listAllFiles, listRenames, listStagedFiles, repoRoot } from './git';
 import { GuardrailConfig, RunOptions, RunResult, UsageError } from './types';
 
@@ -21,13 +22,15 @@ interface Workspace {
   root: string;
   config: GuardrailConfig;
   all: string[];
+  contracts: CallbackContracts;
 }
 
 function openWorkspace(options: RunOptions): Workspace {
   const root = options.root ? path.resolve(options.root) : repoRoot(process.cwd());
   const config = loadConfig({ root, configPath: options.config });
-  const all = listAllFiles(root).filter((file) => isInspectable(file, config) && fs.existsSync(path.join(root, file)));
-  return { root, config, all: [...new Set(all)].sort() };
+  const files = [...new Set(listAllFiles(root).filter((file) => isLanguageFile(file) && fs.existsSync(path.join(root, file))))].sort();
+  const all = files.filter((file) => isInspectable(file, config));
+  return { root, config, all, contracts: new CallbackContracts(root, files) };
 }
 
 function baselinePath(options: RunOptions, root: string): string {
