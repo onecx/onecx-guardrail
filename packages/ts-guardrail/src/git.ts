@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
@@ -69,11 +70,26 @@ export function diffAdded(root: string, mode: { staged: boolean }): string {
 
 /** Extracts the HEAD tree below root into an existing directory. */
 export function extractHead(root: string, destination: string): void {
-  const prefix = git(root, ['rev-parse', '--show-prefix']).trim();
+  // `--show-prefix` is repo-relative, but `git archive` resolves a `HEAD:<path>` tree-ish against
+  // its own working directory. Running it from `root` while below the top level asks for
+  // `<root>/<root-relative-prefix>`, which does not exist: archive writes an empty tarball and still
+  // exits 0, so every baseline lookup silently misses and legacy code is reported as new. Archive
+  // from the top level instead.
+  //
+  // The subtree is extracted under a path that mirrors the repo layout, not flattened: a tsconfig in
+  // the subtree usually reaches outside it (`extends: "../../tsconfig.base.json"`), and flattening
+  // would make that resolve above the extraction directory and fail to load.
+  const top = repoRoot(root);
+  const rel = path.relative(top, path.resolve(root)).split(path.sep).join('/').replace(/\/$/, '');
   const tar = `${destination}.tar`;
   try {
-    git(root, ['archive', '--format=tar', '-o', tar, prefix ? `HEAD:${prefix}` : 'HEAD']);
-    execFileSync('tar', ['-xf', tar, '-C', destination]);
+    execFileSync('git', ['-c', 'core.quotepath=off', 'archive', '--format=tar', '-o', tar, 'HEAD', ...(rel ? [rel] : [])], {
+      cwd: top,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    // Extract flat, so names match the root-relative paths the workspace reports.
+    const strip = rel ? [`--strip-components=${rel.split('/').length}`] : [];
+    execFileSync('tar', ['-xf', tar, '-C', destination, ...strip]);
   } finally {
     fs.rmSync(tar, { force: true });
   }
