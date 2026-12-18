@@ -6,8 +6,12 @@ export class ContractProgram {
 
   private remap(fileName: string): string {
     const relative = path.relative(this.root, fileName);
-    return this.root !== this.dependenciesRoot && relative.split(path.sep).includes('node_modules')
-      ? path.join(this.dependenciesRoot, relative) : fileName;
+    if (this.root === this.dependenciesRoot) return fileName;
+    // Outside the extraction root means the path leaves the extracted subtree (a `node_modules`
+    // dependency, or a config reaching past the top of it, e.g. `extends: "../../tsconfig.base.json"`).
+    // The flat extraction cannot host those, so resolve them against the working tree instead.
+    const escapes = relative.length === 0 || relative.startsWith('..') || path.isAbsolute(relative);
+    return escapes || relative.split(path.sep).includes('node_modules') ? path.join(this.dependenciesRoot, relative) : fileName;
   }
 
   private configHost(): ts.ParseConfigHost {

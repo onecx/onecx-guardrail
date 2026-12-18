@@ -53,6 +53,8 @@ export class BaselineBefore implements BeforeSource {
 export interface HeadContext {
   root: string;
   config: GuardrailConfig;
+  /** The working tree, used to resolve paths that leave the extracted subtree. */
+  workingRoot?: string;
 }
 
 /** HEAD extracted into an isolated os.tmpdir() directory, removed by close(). */
@@ -85,7 +87,10 @@ export class HeadBefore implements BeforeSource {
     if (!this.contracts) {
       const files = fs.readdirSync(this.directory(), { recursive: true, encoding: 'utf8' })
         .map((entry) => entry.split(path.sep).join('/')).filter(isLanguageFile);
-      this.contracts = new CallbackContracts(this.directory(), files, this.ctx.root);
+      // The extraction is flat, so a config reaching outside the subtree (`extends:
+      // "../../tsconfig.base.json"`) would resolve above the extraction directory. Fall back to the
+      // working tree, which still has the full layout.
+      this.contracts = new CallbackContracts(this.directory(), files, this.ctx.workingRoot ?? this.ctx.root);
     }
     return metricMap(analyzeSource({ file, text, config: this.ctx.config, readModule: read, contracts: this.contracts }));
   }
