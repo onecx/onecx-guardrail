@@ -76,6 +76,7 @@ Metrics for `before`/`after`/`limit`: the numeric value; `before` is `null` when
 ## Counting definitions (TS and Java must agree where comparable)
 
 - Lines: non-blank lines that are not purely comment lines, from the first to last line of the function/method (declaration included).
+- Test suites (TS): in test files, the callback of `describe`, `fdescribe`, `xdescribe` or `suite`, including the modifier and table forms (`.only`, `.skip`, `.todo`, `.each`, `.for`, `.concurrent`, `.sequential`, `.shuffle`, `.skipIf`, `.runIf`, chained), is a container and has no `FUNCTION_TOO_LONG`. Its tests, hooks and helpers are measured as usual, `FILE_TOO_LONG` still counts the whole file, and the other metrics of the callback are unchanged. Outside test files these names have no special meaning.
 - Cyclomatic: 1 + `if`, `for`, `while`, `do`, `case` (non-default), `catch`, ternary, `&&`, `||`, `??`.
 - Cognitive: Sonar rules (increment + nesting increment for control structures; +1 for each sequence of like logical operators; +1 per `else`/`else if`; lambdas/nested functions increase nesting).
 - Nesting: maximum depth of nested `if/for/while/do/switch/try/catch` inside the function body (body = depth 0).
