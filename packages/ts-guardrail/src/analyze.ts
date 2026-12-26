@@ -6,6 +6,7 @@ import { isTestFile } from './files';
 import { LintedFunction, LintResult, lintSource } from './lint';
 import { FunctionMetrics, isBooleanParameter, measureFunction } from './metrics';
 import { ModuleReader, NO_MODULES } from './modules';
+import { isSuiteCallback } from './suites';
 import { typeOnlyCandidates } from './typeonly';
 import { GuardrailConfig, Metric, RuleCode } from './types';
 
@@ -60,7 +61,11 @@ function valuesOf(found: FoundFunction, ctx: FunctionContext): Array<[RuleCode, 
 function functionMetrics(found: FoundFunction, ctx: FunctionContext): Metric[] {
   const target = { file: ctx.file, symbol: found.symbol };
   const values = valuesOf(found, ctx);
-  const result = values.map(([rule, value, limit]) => metric(rule, target, { value, limit }));
+  // A test suite is a container: its length is that of its tests, which are measured on their own.
+  const container = ctx.isTest && isSuiteCallback(found.node);
+  const result = values
+    .filter(([rule]) => !(container && rule === 'FUNCTION_TOO_LONG'))
+    .map(([rule, value, limit]) => metric(rule, target, { value, limit }));
   if (ctx.contracts?.contract(ctx.file, found.node).unresolved &&
       values.some(([rule, value, limit]) => (rule === 'TOO_MANY_PARAMETERS' || rule === 'BOOLEAN_FLAG_PARAMETER') && value > limit)) {
     result.push({ ...metric('CALLBACK_CONTRACT_UNRESOLVED', target, { value: 1, limit: 0 }),
