@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+### Removed
+
+- README: the `npx github:onecx/onecx-guardrail#v<version>` route. It fails with `Cannot find module`, because the install leaves out the built code. Use the npm package.
+
+## 0.0.6
+
 ### Fixed
 
-- The repository root entry point (`npx github:onecx/onecx-guardrail#v<version>`) exited 0 without checking anything.
+- `bin/onecx-guardrail.js`, run from a built clone, exited 0 without checking anything.
 - The GitHub release contained the root package instead of the `@onecx/guardrail` tarball.
 
 ## 0.0.5

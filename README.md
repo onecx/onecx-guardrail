@@ -4,7 +4,7 @@ Deterministic, offline-capable Clean Code & architecture guardrail for Git hooks
 
 | Runtime | Package | Run |
 |---|---|---|
-| TypeScript / Node 20+ | `packages/ts-guardrail` | `npx --prefer-offline -y @onecx/guardrail@<version>` or `npx github:onecx/onecx-guardrail#v<version>` |
+| TypeScript / Node 20+ | `packages/ts-guardrail` | `npx --prefer-offline -y @onecx/guardrail@<version>` |
 | Java 17+ | `packages/java-guardrail` | `jbang guardrail@onecx` or `jbang https://github.com/onecx/onecx-guardrail/releases/download/v<version>/OnecxGuardrail.java` |
 
 Register the JBang catalog once: `jbang catalog add --name onecx https://github.com/onecx/onecx-guardrail` (alias `guardrail@onecx`). All tool versions are pinned; nothing is downloaded at runtime except the pinned dependencies on first run.
