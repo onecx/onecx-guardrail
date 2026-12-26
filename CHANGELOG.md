@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- The repository root entry point (`npx github:onecx/onecx-guardrail#v<version>`) exited 0 without checking anything.
+- The GitHub release contained the root package instead of the `@onecx/guardrail` tarball.
+
+## 0.0.5
+
+### Fixed
+
 - TypeScript: `FUNCTION_TOO_LONG` is no longer reported for test suite callbacks (`describe` and similar) in test files. A suite is a container, so its length included all its tests. Tests, hooks and helpers are still measured.
 
 ## 0.0.2

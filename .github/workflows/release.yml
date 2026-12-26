@@ -80,7 +80,11 @@ jobs:
         run: |
           v=${{ steps.version.outputs.version }}
           mkdir -p release-assets
-          npm --prefix packages/ts-guardrail pack --pack-destination "$PWD/release-assets"
+          # "npm --prefix <dir> pack" would pack the repository root, so pass the folder instead.
+          npm pack ./packages/ts-guardrail --pack-destination "$PWD/release-assets"
+          smoke=$(mktemp -d)
+          npm install --silent --no-audit --no-fund --prefix "$smoke" "release-assets/onecx-guardrail-$v.tgz"
+          "$smoke/node_modules/.bin/onecx-guardrail" --help
           cp packages/java-guardrail/*.java release-assets/
           (cd packages/java-guardrail && zip -q "../../release-assets/onecx-guardrail-java-$v.zip" *.java)
           (cd release-assets && sha256sum * > SHA256SUMS)
