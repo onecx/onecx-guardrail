@@ -17,7 +17,7 @@ onecx-guardrail [--staged] [--baseline <path>] [--init-baseline] [--strict]
 | `--strict` | Ignore baseline and HEAD; every inspected file must satisfy the hard thresholds. |
 | `--config <path>` | `.guardrailrc.json` (default: `<root>/.guardrailrc.json` if present). Merged over `shared/default-config.json`; shipped inside each CLI as an embedded copy. |
 | `--format` | `agent` (default, human/agent text) or `json` (`shared/output.schema.json`). |
-| `--root <dir>` | Repository root (default: `git rev-parse --show-toplevel` of cwd). |
+| `--root <dir>` | Directory the run is scoped to (default: `git rev-parse --show-toplevel` of cwd). May be a subdirectory of the repository: files are then named relative to it, while `HEAD`, the compiler options and the installed dependencies are still read from the repository. |
 
 Exit codes: `0` pass, `1` violations, `2` usage/internal error.
 
