@@ -87,7 +87,10 @@ export interface HeadContext {
 
 /** HEAD extracted into an isolated os.tmpdir() directory, removed by close(). */
 export class HeadBefore implements BeforeSource {
+  /** The temporary directory itself; close() removes it. */
   private dir: string | undefined;
+  /** The directory inside it that corresponds to ctx.root, with the repository layout kept. */
+  private extracted: string | undefined;
   private contracts: CallbackContracts | undefined;
   private changed: Set<string> | undefined;
 
@@ -96,9 +99,9 @@ export class HeadBefore implements BeforeSource {
   private directory(): string {
     if (!this.dir) {
       this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'onecx-guardrail-'));
-      extractHead(this.ctx.root, this.dir);
+      this.extracted = extractHead(this.ctx.root, this.dir);
     }
-    return this.dir;
+    return this.extracted!;
   }
 
   private files(): string[] {

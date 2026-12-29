@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
@@ -73,14 +74,26 @@ export function diffAdded(root: string, mode: { staged: boolean }): string {
   return git(root, [...base, hasHead(root) ? 'HEAD' : EMPTY_TREE]);
 }
 
-/** Extracts the HEAD tree below root into an existing directory. */
-export function extractHead(root: string, destination: string): void {
+/**
+ * Extracts the HEAD tree below root into an existing directory and returns the directory that
+ * corresponds to root inside it. `git archive` resolves a `HEAD:<path>` tree-ish against its own
+ * working directory; below the top level the repo-relative prefix of `--show-prefix` names a path
+ * that does not exist there, so the tarball comes out empty while the exit status stays 0. Archive
+ * from the top level instead and keep the repository layout inside the extraction: a tsconfig of
+ * the subtree reaches outside it (`extends: "../../tsconfig.base.json"`), which only resolves in a
+ * directory shaped like the repository.
+ */
+export function extractHead(root: string, destination: string): string {
   const prefix = git(root, ['rev-parse', '--show-prefix']).trim();
   const tar = `${destination}.tar`;
   try {
-    git(root, ['archive', '--format=tar', '-o', tar, prefix ? `HEAD:${prefix}` : 'HEAD']);
+    git(repoRoot(root), ['archive', '--format=tar', '-o', tar, 'HEAD']);
     execFileSync('tar', ['-xf', tar, '-C', destination]);
   } finally {
     fs.rmSync(tar, { force: true });
   }
+  // A subtree that HEAD does not know stays an empty directory instead of a missing one.
+  const extracted = path.join(destination, prefix);
+  fs.mkdirSync(extracted, { recursive: true });
+  return extracted;
 }
