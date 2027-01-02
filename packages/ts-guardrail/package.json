@@ -1,6 +1,6 @@
 {
   "name": "@onecx/guardrail",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Deterministic Clean Code and architecture guardrail for TypeScript (ratchet-based)",
   "license": "Apache-2.0",
   "repository": {

@@ -25,7 +25,7 @@ import picocli.CommandLine.Spec;
 @Command(name = "onecx-guardrail", mixinStandardHelpOptions = true, version = OnecxGuardrail.VERSION,
     description = "Deterministic Clean Code and architecture checks with a ratchet (PMD metrics).")
 public class OnecxGuardrail implements Callable<Integer> {
-    static final String VERSION = "0.0.8";
+    static final String VERSION = "0.0.9";
 
     @Option(names = "--staged", description = "Inspect only staged files, compared against HEAD") boolean staged;
     @Option(names = "--baseline", description = "Ratchet baseline file") Path baseline;
