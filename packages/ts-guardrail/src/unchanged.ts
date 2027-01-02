@@ -1,4 +1,5 @@
 import { fanOut } from './fanout';
+import { fanOutLimit } from './files';
 import { parse } from './function-refs';
 import { collectFunctions } from './functions';
 import { ModuleReader } from './modules';
@@ -12,6 +13,6 @@ import { GuardrailConfig } from './types';
 export function dependsOnOtherFiles(file: string, source: { config: GuardrailConfig; read: ModuleReader }): boolean {
   const { thresholds } = source.config;
   const sf = parse(file, source.read(file) ?? '');
-  return fanOut(sf, source.read, file) > thresholds.maxFanOut ||
+  return fanOut(sf, source.read, file) > fanOutLimit(file, source.config) ||
     collectFunctions(sf).some((found) => exceedsSignature(found, thresholds));
 }

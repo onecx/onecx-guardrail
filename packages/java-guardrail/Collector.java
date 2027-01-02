@@ -11,8 +11,9 @@ final class Collector {
     Collector(Config cfg, String rel) {
         Thresholds t = cfg.thresholds();
         this.sink = new Sink(rel);
-        this.methods = new MethodMetrics(sink, t, cfg.isTest(rel) ? t.maxTestFunctionLines() : t.maxFunctionLines());
-        this.types = new TypeMetrics(sink, t);
+        boolean test = cfg.isTest(rel);
+        this.methods = new MethodMetrics(sink, t, test ? t.maxTestFunctionLines() : t.maxFunctionLines());
+        this.types = new TypeMetrics(sink, t, test ? t.maxTestFanOut() : t.maxFanOut());
     }
 
     Collection<Measure> collect(ASTCompilationUnit root) {

@@ -48,6 +48,21 @@ test('an unchanged file is reported when a changed barrel raises its fan-out', (
   assert.match(run.stderr, /user\.ts/);
 });
 
+test('an unchanged test file is reported when a changed barrel raises its fan-out over the test limit', () => {
+  const repo = createRepo();
+  write(repo, '.guardrailrc.json', '{ "version": 1, "thresholds": { "maxTestFanOut": 1 } }');
+  write(repo, 'a.ts', 'export const a = 1;\n');
+  write(repo, 'b.ts', 'export const b = 1;\n');
+  write(repo, 'barrel.ts', 'const a = 1;\nconst b = 1;\nexport { a, b };\n');
+  write(repo, 'user.spec.ts', `import { a, b } from './barrel';\nexport const all = [a, b];\n`);
+  commitAll(repo);
+
+  write(repo, 'barrel.ts', `export * from './a';\nexport * from './b';\n`);
+  const run = runCli(repo, []);
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stderr, /FAN_OUT_TOO_HIGH[\s\S]*user\.spec\.ts/);
+});
+
 test('an untracked file is checked in a tree without other changes', () => {
   const repo = createRepo();
   write(repo, 'new.ts', longFunction('added', 200));

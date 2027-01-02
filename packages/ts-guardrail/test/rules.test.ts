@@ -160,6 +160,14 @@ export class A extends Base implements Shape { icon?: Icon; build(): Model[] { r
   assert.equal(fanOutWith(`import Def, { B } from './d';\nexport let x: Def | B;`, {})?.hint, undefined);
 });
 
+test('given a test file, when fan-out is measured, then the test limit applies', () => {
+  const limitOf = (file: string, config = loadDefaults()): number | undefined =>
+    analyze(`import { a } from './a';`, config, file).find((m) => m.rule === 'FAN_OUT_TOO_HIGH')?.limit;
+  assert.equal(limitOf('src/a.ts'), 15);
+  assert.equal(limitOf('src/a.spec.ts'), 30);
+  assert.equal(limitOf('src/a.spec.ts', configWith({ maxTestFanOut: 40 })), 40);
+});
+
 test('thresholds can be overridden by config', () => {
   const metrics = analyze(longFunction('f', 5), configWith({ maxFunctionLines: 3, maxFileLines: 4 }));
   assert.equal(metrics.find((m) => m.rule === 'FUNCTION_TOO_LONG')?.limit, 3);

@@ -20,6 +20,7 @@
         "maxParameters": { "type": "integer", "minimum": 1 },
         "maxConstructorParameters": { "type": "integer", "minimum": 1 },
         "maxFanOut": { "type": "integer", "minimum": 1 },
+        "maxTestFanOut": { "type": "integer", "minimum": 1 },
         "jscpdMinLines": { "type": "integer", "minimum": 1 },
         "jscpdMinTokens": { "type": "integer", "minimum": 1 }
       }

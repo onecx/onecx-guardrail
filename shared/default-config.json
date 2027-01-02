@@ -12,6 +12,7 @@
     "maxParameters": 3,
     "maxConstructorParameters": 6,
     "maxFanOut": 15,
+    "maxTestFanOut": 30,
     "jscpdMinLines": 15,
     "jscpdMinTokens": 120
   },

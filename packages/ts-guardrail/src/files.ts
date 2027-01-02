@@ -23,6 +23,10 @@ export function isInspectable(file: string, config: GuardrailConfig): boolean {
   return config.include.length === 0 || matchesAny(file, config.include);
 }
 
+export function fanOutLimit(file: string, config: GuardrailConfig): number {
+  return isTestFile(file, config) ? config.thresholds.maxTestFanOut : config.thresholds.maxFanOut;
+}
+
 export function isTestFile(file: string, config: GuardrailConfig): boolean {
   return matchesAny(file, config.testFilePatterns);
 }

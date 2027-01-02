@@ -8,7 +8,7 @@ import java.util.Optional;
 
 record Thresholds(int maxFunctionLines, int maxTestFunctionLines, int maxFileLines, int maxCyclomatic,
     int maxCognitive, int maxNesting, int maxSwitchCases, int maxParameters, int maxConstructorParameters,
-    int maxFanOut) {}
+    int maxFanOut, int maxTestFanOut) {}
 
 /** Effective configuration: embedded defaults deep-merged with the optional user file. */
 record Config(Thresholds thresholds, List<String> suppressionPatterns, List<String> include, List<String> exclude,
@@ -29,6 +29,7 @@ record Config(Thresholds thresholds, List<String> suppressionPatterns, List<Stri
     "maxParameters": 3,
     "maxConstructorParameters": 6,
     "maxFanOut": 15,
+    "maxTestFanOut": 30,
     "jscpdMinLines": 15,
     "jscpdMinTokens": 120
   },

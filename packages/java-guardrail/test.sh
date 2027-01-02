@@ -118,6 +118,18 @@ newrepo; put Builders src/main/java/demo/test/Builders.java; git add .
 check "long production method fails" "$(run --strict)" 1
 grep -q "FUNCTION_TOO_LONG" /tmp/gr-err.txt && echo "ok   long production method output" || { echo "FAIL long production method output"; fail=1; }
 
+echo "# fan-out of tests"
+newrepo; put Wide src/test/java/demo/Wide.java; git add .
+check "fan-out of 20 passes in a test" "$(run --strict)" 0
+echo '{ "version": 1, "thresholds": { "maxTestFanOut": 19 } }' > .guardrailrc.json
+check "maxTestFanOut overrides the test limit" "$(run --strict)" 1
+grep -q "FAN_OUT_TOO_HIGH" /tmp/gr-err.txt && grep -q "allowed: <= 19" /tmp/gr-err.txt \
+  && echo "ok   test fan-out output" || { echo "FAIL test fan-out output"; fail=1; }
+newrepo; put Wide src/main/java/demo/Wide.java; git add .
+check "fan-out of 20 fails in production code" "$(run --strict)" 1
+grep -q "FAN_OUT_TOO_HIGH" /tmp/gr-err.txt && grep -q "allowed: <= 15" /tmp/gr-err.txt \
+  && echo "ok   production fan-out output" || { echo "FAIL production fan-out output"; fail=1; }
+
 echo "# json"
 newrepo; put Bad src/Bad.java; git add .
 check "json exit" "$(run --staged --format json)" 1

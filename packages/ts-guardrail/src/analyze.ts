@@ -3,7 +3,7 @@ import { fanOut } from './fanout';
 import { CallbackContracts } from './contracts';
 import { parse } from './function-refs';
 import { collectFunctions, FoundFunction, functionName } from './functions';
-import { isTestFile } from './files';
+import { fanOutLimit, isTestFile } from './files';
 import { LintedFunction, LintResult, lintSource } from './lint';
 import { FunctionMetrics, measureFunction } from './metrics';
 import { ModuleReader, NO_MODULES } from './modules';
@@ -78,7 +78,7 @@ export function analyzeSource(input: AnalyzeInput): Metric[] {
   const target = { file: input.file, symbol: '-' };
   const result = [
     metric('FILE_TOO_LONG', target, { value: linted.fileLines, limit: t.maxFileLines }),
-    fanOutMetric(sf, { file: input.file, limit: t.maxFanOut, read: input.readModule ?? NO_MODULES }),
+    fanOutMetric(sf, { file: input.file, limit: fanOutLimit(input.file, input.config), read: input.readModule ?? NO_MODULES }),
   ];
   const isTest = isTestFile(input.file, input.config);
   const ctx: FunctionContext = {

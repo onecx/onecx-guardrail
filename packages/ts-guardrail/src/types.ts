@@ -25,6 +25,7 @@ export interface Thresholds {
   maxParameters: number;
   maxConstructorParameters: number;
   maxFanOut: number;
+  maxTestFanOut: number;
   jscpdMinLines: number;
   jscpdMinTokens: number;
 }
